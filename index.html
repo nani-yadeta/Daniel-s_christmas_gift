@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nani's 2000s Strawberry Run</title>
+  <style>
+    :root {
+      --frame: #f7c6da;
+      --ink: #4a323b;
+      --accent: #ff5d9e;
+      --accent-dark: #dc3c7d;
+      --soft: #ffe6f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Courier New", Courier, monospace;
+      background:
+        radial-gradient(circle at 20% 20%, #fff0f6 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, #e4f7ee 0%, transparent 45%),
+        #f8eff4;
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .shell {
+      width: min(94vw, 760px);
+      background: #fff9fc;
+      border: 4px solid var(--frame);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 18px 0 #f2d5e2, 0 28px 50px rgba(74, 50, 59, 0.16);
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    /* Low-res internal canvas scaled up for authentic 2000s handheld pixels */
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 3px solid #ecc6d6;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(58, 38, 48, 0.42);
+      backdrop-filter: blur(2px);
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      width: min(92vw, 420px);
+      background: #fffdfd;
+      border: 4px solid #ff9ec4;
+      border-radius: 20px;
+      padding: 24px 20px 26px;
+      text-align: center;
+      box-shadow: 0 10px 0 #f4bfd5, 0 24px 50px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.84); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal h2 {
+      margin: 4px 0 14px;
+      font-size: 1.25rem;
+      line-height: 1.35;
+    }
+
+    .btn-area {
+      position: relative;
+      height: 120px;
+      width: 100%;
+      border-radius: 14px;
+      background: #fff3f8;
+      border: 2px dashed #f5bfd4;
+    }
+
+    button {
+      font-family: inherit;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #yesBtn {
+      position: relative;
+      top: 16px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--accent-dark);
+    }
+
+    #yesBtn:hover {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+    }
+
+    #noBtn {
+      position: absolute;
+      left: 58%;
+      top: 16px;
+      background: var(--soft);
+      color: var(--ink);
+      border: 2px solid #eba8c4;
+      box-shadow: 0 4px 0 #e3b4c8;
+      user-select: none;
+    }
+
+    .yay-msg {
+      display: none;
+      margin-top: 14px;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="hud">
+      <span>🍓 Catch the strawberry for Nani!</span>
+      <span id="status">← → / A D / Drag</span>
+    </div>
+    <!-- 380x210 scaled 2x -> 760x420 crisp retro pixels -->
+    <canvas id="game" width="380" height="210"></canvas>
+  </div>
+
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div style="font-size:2rem;">🍓✨</div>
+      <h2 id="modalTitle">would you want to be nani's best friend?</h2>
+      <div class="btn-area" id="btnArea">
+        <button id="yesBtn" type="button">Yes!</button>
+        <button id="noBtn" type="button" tabindex="-1">No</button>
+      </div>
+      <div class="yay-msg" id="yayMsg">Yay!! Best friends forever 💕</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+
+    const modal = document.getElementById("modal");
+    const btnArea = document.getElementById("btnArea");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const yayMsg = document.getElementById("yayMsg");
+
+    const keys = { left: false, right: false };
+    let caught = false;
+    let tick = 0;
+
+    const player = {
+      x: 52,
+      y: 122,
+      w: 38,
+      h: 64,
+      speed: 2.5,
+      stride: 0,
+      facing: 1
+    };
+
+    const strawberry = {
+      x: 295,
+      y: 152,
+      dir: 1,
+      speed: 0.65
+    };
+
+    const stripes = [
+      "#f7c9d4", "#f9ebb8", "#c8e6f5", "#d9f0d4",
+      "#f7c9d4", "#e7d8f7", "#c8e6f5", "#f9ebb8"
+    ];
+
+    function drawRoomBackdrop() {
+      // Striped 2000s curtain wall
+      const stripeW = 24;
+      for (let i = 0; i < Math.ceil(canvas.width / stripeW) + 1; i++) {
+        ctx.fillStyle = stripes[i % stripes.length];
+        ctx.fillRect(i * stripeW, 0, stripeW, 118);
+        // Subtle vertical shading
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.fillRect(i * stripeW, 0, 5, 118);
+      }
+
+      // Wood floor planks
+      ctx.fillStyle = "#c97a55";
+      ctx.fillRect(0, 118, canvas.width, 92);
+      ctx.fillStyle = "#a85c3b";
+      for (let y = 126; y < 210; y += 14) {
+        ctx.fillRect(0, y, canvas.width, 2);
+      }
+      for (let row = 0; row < 6; row++) {
+        const y = 118 + row * 14;
+        const offset = (row % 2) * 32;
+        for (let x = offset; x < canvas.width; x += 68) {
+          ctx.fillRect(x, y, 2, 14);
+        }
+      }
+
+      // Colorful round rug
+      ctx.fillStyle = "#f2a9c8";
+      ctx.beginPath();
+      ctx.ellipse(190, 178, 152, 27, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const patches = [
+        { x: 115, y: 176, rx: 32, ry: 12, c: "#9ad5e8" },
+        { x: 175, y: 185, rx: 36, ry: 11, c: "#f4d38c" },
+        { x: 245, y: 175, rx: 34, ry: 12, c: "#b5e0b8" },
+        { x: 295, y: 181, rx: 24, ry: 9, c: "#d9b8f2" }
+      ];
+      for (const p of patches) {
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Wooden mirror on the right
+      ctx.fillStyle = "#d98b4e";
+      ctx.fillRect(320, 82, 46, 86);
+      ctx.fillStyle = "#b76b33";
+      ctx.fillRect(326, 88, 34, 74);
+      const grad = ctx.createLinearGradient(326, 88, 360, 162);
+      grad.addColorStop(0, "#cdeeff");
+      grad.addColorStop(0.55, "#fff8df");
+      grad.addColorStop(1, "#e8f6ff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(328, 90, 30, 70);
+    }
+
+    function drawCharacter() {
+      const swing = Math.sin(player.stride) * 6;
+      const bob = Math.abs(Math.cos(player.stride)) * -2.5;
+      const x = Math.round(player.x);
+      const y = Math.round(player.y + bob);
+
+      // Shadow
+      ctx.fillStyle = "rgba(50, 30, 38, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(x + 19, 188, 17, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs + blue Mary Jane shoes
+      ctx.fillStyle = "#e8be96";
+      ctx.fillRect(x + 9, y + 46 + swing * 0.4, 7, 13);
+      ctx.fillRect(x + 22, y + 46 - swing * 0.4, 7, 13);
+
+      ctx.fillStyle = "#4b859c";
+      ctx.fillRect(x + 8, y + 57 + swing * 0.4, 9, 7);
+      ctx.fillRect(x + 21, y + 57 - swing * 0.4, 9, 7);
+
+      // Teal hibiscus skirt
+      ctx.fillStyle = "#43a39b";
+      ctx.fillRect(x + 7, y + 36, 24, 13);
+      ctx.fillStyle = "#f69a47";
+      ctx.fillRect(x + 11, y + 39, 5, 5);
+      ctx.fillRect(x + 22, y + 41, 5, 5);
+      ctx.fillStyle = "#ffe270";
+      ctx.fillRect(x + 13, y + 41, 2, 2);
+
+      // Yellow tank top with orange trim
+      ctx.fillStyle = "#f2df52";
+      ctx.fillRect(x + 9, y + 24, 20, 13);
+      ctx.fillStyle = "#ec8d34";
+      ctx.fillRect(x + 9, y + 24, 20, 3);
+
+      // Arms
+      ctx.fillStyle = "#e8be96";
+      ctx.fillRect(x + 3, y + 26 - swing * 0.4, 5, 13);
+      ctx.fillRect(x + 30, y + 26 + swing * 0.4, 5, 13);
+
+      // Brown pigtails
+      ctx.fillStyle = "#6e4b34";
+      ctx.fillRect(x - 1, y + 15 + bob * 0.5, 8, 12);
+      ctx.fillRect(x + 31, y + 15 + bob * 0.5, 8, 12);
+
+      // Head + hair cap
+      ctx.fillStyle = "#f1c79d";
+      ctx.fillRect(x + 6, y + 4, 26, 21);
+
+      ctx.fillStyle = "#7c553b";
+      ctx.fillRect(x + 6, y + 1, 26, 9);
+      ctx.fillRect(x + 5, y + 6, 5, 11);
+      ctx.fillRect(x + 28, y + 6, 5, 11);
+
+      // Big 2000s eyes + shine + blush
+      ctx.fillStyle = "#24191c";
+      ctx.fillRect(x + 11, y + 13, 5, 6);
+      ctx.fillRect(x + 22, y + 13, 5, 6);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 12, y + 14, 2, 2);
+      ctx.fillRect(x + 23, y + 14, 2, 2);
+
+      ctx.fillStyle = "#f39ab2";
+      ctx.fillRect(x + 9, y + 19, 4, 2);
+      ctx.fillRect(x + 25, y + 19, 4, 2);
+
+      // Smile
+      ctx.fillStyle = "#b85c6b";
+      ctx.fillRect(x + 16, y + 20, 6, 2);
+    }
+
+    function drawStrawberry() {
+      const floatY = Math.round(strawberry.y + Math.sin(tick * 0.09) * 4);
+      const x = Math.round(strawberry.x);
+
+      ctx.fillStyle = "rgba(50, 30, 38, 0.2)";
+      ctx.beginPath();
+      ctx.ellipse(x, 188, 10, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Leaves
+      ctx.fillStyle = "#48b86d";
+      ctx.fillRect(x - 6, floatY - 12, 12, 4);
+      ctx.fillRect(x - 2, floatY - 15, 4, 4);
+
+      // Berry
+      ctx.fillStyle = "#ff4572";
+      ctx.fillRect(x - 9, floatY - 8, 18, 12);
+      ctx.fillRect(x - 6, floatY + 4, 12, 5);
+      ctx.fillRect(x - 3, floatY + 9, 6, 3);
+
+      // Seeds
+      ctx.fillStyle = "#ffe58f";
+      ctx.fillRect(x - 5, floatY - 4, 2, 2);
+      ctx.fillRect(x + 3, floatY - 4, 2, 2);
+      ctx.fillRect(x - 1, floatY + 1, 2, 2);
+      ctx.fillRect(x - 4, floatY + 5, 2, 2);
+      ctx.fillRect(x + 3, floatY + 5, 2, 2);
+    }
+
+    function moveNoButton() {
+      const area = btnArea.getBoundingClientRect();
+      const btn = noBtn.getBoundingClientRect();
+      const yes = yesBtn.getBoundingClientRect();
+
+      const maxX = Math.max(6, area.width - btn.width - 8);
+      const maxY = Math.max(6, area.height - btn.height - 8);
+
+      let nextX = 0;
+      let nextY = 0;
+      for (let attempt = 0; attempt < 15; attempt++) {
+        nextX = Math.random() * maxX;
+        nextY = Math.random() * maxY;
+        const candLeft = area.left + nextX;
+        const candRight = candLeft + btn.width;
+        const candTop = area.top + nextY;
+        const candBottom = candTop + btn.height;
+
+        const overlapsYes =
+          candRight > yes.left - 10 &&
+          candLeft < yes.right + 10 &&
+          candBottom > yes.top - 10 &&
+          candTop < yes.bottom + 10;
+
+        if (!overlapsYes) break;
+      }
+
+      noBtn.style.left = `${nextX}px`;
+      noBtn.style.top = `${nextY}px`;
+    }
+    
+    function openModal() {
+      caught = true;
+      statusEl.textContent = "Caught! 🍓";
+      modal.classList.add("open");
+      moveNoButton();
+    }
+
+    function update() {
+      tick += 1;
+      if (caught) return;
+
+      let dx = 0;
+      if (keys.left) dx -= 1;
+      if (keys.right) dx += 1;
+
+      if (dx !== 0) {
+        player.x = Math.max(8, Math.min(canvas.width - player.w - 8, player.x + dx * player.speed));
+        player.stride += 0.28;
+      } else {
+        player.stride *= 0.8;
+      }
+
+      strawberry.x += strawberry.speed * strawberry.dir;
+      if (strawberry.x > 305) strawberry.dir = -1;
+      if (strawberry.x < 130) strawberry.dir = 1;
+
+      const px = player.x + player.w / 2;
+      const py = player.y + player.h - 10;
+      if (Math.hypot(px - strawberry.x, py - strawberry.y) < 28) {
+        openModal();
+      }
+    }
+
+    function loop() {
+      update();
+      drawRoomBackdrop();
+      drawStrawberry();
+      drawCharacter();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+    });
+
+    // Touch / pointer drag to steer on mobile
+    let dragging = false;
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      steerToPointer(e);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging || caught) return;
+      steerToPointer(e);
+    });
+    window.addEventListener("pointerup", () => {
+      dragging = false;
+      keys.left = false;
+      keys.right = false;
+    });
+
+    function steerToPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const targetX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const center = player.x + player.w / 2;
+      keys.left = targetX < center - 8;
+      keys.right = targetX > center + 8;
+    }
+
+    // Dodge on hover, focus, or tap
+    ["pointerenter", "pointerdown", "focus"].forEach((evt) => {
+      noBtn.addEventListener(evt, (e) => {
+        e.preventDefault();
+        moveNoButton();
+      });
+    });
+
+    yesBtn.addEventListener("click", () => {
+      yayMsg.style.display = "block";
+      noBtn.style.display = "none";
+      yesBtn.textContent = "Besties! 💖";
+    });
+
+    loop();
+  </script>
+</body>
+</html>
