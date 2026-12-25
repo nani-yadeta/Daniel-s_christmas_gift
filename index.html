@@ -7,9 +7,9 @@
   <style>
     :root {
       --frame: #f7c6da;
-      --ink: #4a323b;
+      --ink: #3e2831;
       --accent: #ff5d9e;
-      --accent-dark: #dc3c7d;
+      --accent-dark: #d43576;
       --soft: #ffe6f0;
     }
 
@@ -20,87 +20,146 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      font-family: "Courier New", Courier, monospace;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
       background:
-        radial-gradient(circle at 20% 20%, #fff0f6 0%, transparent 45%),
-        radial-gradient(circle at 80% 80%, #e4f7ee 0%, transparent 45%),
-        #f8eff4;
+        radial-gradient(circle at 18% 18%, #fff0f6 0%, transparent 45%),
+        radial-gradient(circle at 82% 82%, #e4f7ee 0%, transparent 45%),
+        #f7edf2;
       color: var(--ink);
       overflow: hidden;
     }
 
     .shell {
-      width: min(94vw, 760px);
+      position: relative;
+      width: min(95vw, 860px);
       background: #fff9fc;
       border: 4px solid var(--frame);
-      border-radius: 22px;
+      border-radius: 24px;
       padding: 14px;
-      box-shadow: 0 18px 0 #f2d5e2, 0 28px 50px rgba(74, 50, 59, 0.16);
+      box-shadow: 0 16px 0 #efd0de, 0 28px 60px rgba(62, 40, 49, 0.18);
     }
 
     .hud {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      padding: 2px 6px 10px;
-      font-size: 0.88rem;
-      font-weight: 700;
+      padding: 4px 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #e7bfd1;
     }
 
     canvas {
       display: block;
       width: 100%;
       height: auto;
-      border-radius: 14px;
-      border: 3px solid #ecc6d6;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       touch-action: none;
     }
 
-    .modal-backdrop {
+    /* Crisp HTML/CSS speech bubble so text never looks blurry or jagged */
+    .speech-bubble {
+      position: absolute;
+      display: none;
+      max-width: min(62vw, 310px);
+      padding: 12px 16px;
+      background: #ffffff;
+      color: var(--ink);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      line-height: 1.3;
+      box-shadow: 0 8px 22px rgba(62, 40, 49, 0.18);
+      pointer-events: none;
+      z-index: 10;
+      transform: translate(-50%, -100%);
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -11px;
+      transform: translateX(-50%);
+      border-width: 11px 10px 0 10px;
+      border-style: solid;
+      border-color: var(--accent) transparent transparent transparent;
+    }
+
+    .speech-bubble::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      transform: translateX(-50%);
+      border-width: 9px 8px 0 8px;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+      z-index: 1;
+    }
+
+    .speech-bubble.show {
+      display: block;
+    }
+
+    .overlay {
       position: fixed;
       inset: 0;
       display: none;
       place-items: center;
-      background: rgba(58, 38, 48, 0.42);
-      backdrop-filter: blur(2px);
-      z-index: 20;
+      background: rgba(46, 28, 36, 0.48);
+      backdrop-filter: blur(3px);
+      z-index: 25;
       padding: 16px;
     }
 
-    .modal-backdrop.open {
+    .overlay.open {
       display: grid;
     }
 
-    .modal {
-      width: min(92vw, 420px);
+    .card {
+      width: min(92vw, 430px);
       background: #fffdfd;
       border: 4px solid #ff9ec4;
-      border-radius: 20px;
-      padding: 24px 20px 26px;
+      border-radius: 22px;
+      padding: 24px 22px 26px;
       text-align: center;
-      box-shadow: 0 10px 0 #f4bfd5, 0 24px 50px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 12px 0 #f2bdd3, 0 28px 60px rgba(0, 0, 0, 0.28);
       animation: popIn 0.22s ease-out;
     }
 
     @keyframes popIn {
-      from { transform: scale(0.84); opacity: 0; }
+      from { transform: scale(0.86); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
 
-    .modal h2 {
-      margin: 4px 0 14px;
-      font-size: 1.25rem;
+    .card h2 {
+      margin: 6px 0 14px;
+      font-size: 1.3rem;
       line-height: 1.35;
     }
 
     .btn-area {
       position: relative;
-      height: 120px;
+      height: 124px;
       width: 100%;
-      border-radius: 14px;
+      border-radius: 16px;
       background: #fff3f8;
       border: 2px dashed #f5bfd4;
     }
@@ -111,27 +170,32 @@
       border-radius: 12px;
       padding: 11px 24px;
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
 
-    #yesBtn {
-      position: relative;
-      top: 16px;
+    .primary-btn {
       background: var(--accent);
       color: #fff;
       box-shadow: 0 5px 0 var(--accent-dark);
     }
 
-    #yesBtn:hover {
+    .primary-btn:hover {
       background: var(--accent-dark);
-      transform: translateY(-1px);
+    }
+
+    #yesBtn {
+      position: relative;
+      top: 18px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--accent-dark);
     }
 
     #noBtn {
       position: absolute;
       left: 58%;
-      top: 16px;
+      top: 18px;
       background: var(--soft);
       color: var(--ink);
       border: 2px solid #eba8c4;
@@ -143,16 +207,27 @@
 <body>
   <div class="shell">
     <div class="hud">
-      <span>🍓 Jump the blocks & catch the strawberry!</span>
-      <span id="status">← → Move · Space Jump</span>
+      <div class="hud-group">
+        <span id="hearts">❤️❤️❤️</span>
+        <span id="progress">0%</span>
+      </div>
+      <div class="hud-group">
+        <span id="timer">02:00</span>
+        <span id="status">← → / A D Move · Space / W Jump</span>
+      </div>
     </div>
-    <canvas id="game" width="380" height="210"></canvas>
+
+    <div class="stage-wrap">
+      <canvas id="game" width="430" height="220"></canvas>
+      <div class="speech-bubble" id="speechBubble">thank you for playing, now we are best friends!</div>
+    </div>
   </div>
 
-  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <div style="font-size:2rem;">🍓✨</div>
-      <h2 id="modalTitle">would you want to be nani's best friend?</h2>
+  <!-- Best-friend pop-up -->
+  <div class="overlay" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div class="card">
+      <div style="font-size:2.1rem;">🍓✨</div>
+      <h2 id="askTitle">would you want to be nani's best friend?</h2>
       <div class="btn-area" id="btnArea">
         <button id="yesBtn" type="button">Yes!</button>
         <button id="noBtn" type="button" tabindex="-1">No</button>
@@ -160,45 +235,96 @@
     </div>
   </div>
 
+  <!-- Game-over pop-up -->
+  <div class="overlay" id="loseModal" role="dialog" aria-modal="true">
+    <div class="card">
+      <div style="font-size:2.1rem;">💔🍓</div>
+      <h2 id="loseTitle">Aww, Nani dropped the strawberry!</h2>
+      <p style="margin:0 0 18px; font-weight:700; opacity:0.85;">Watch the moving blocks & spike cushions—try again!</p>
+      <button class="primary-btn" id="retryBtn" type="button">Retry Course</button>
+    </div>
+  </div>
+
   <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const statusEl = document.getElementById("status");
 
-    const modal = document.getElementById("modal");
+    const heartsEl = document.getElementById("hearts");
+    const progressEl = document.getElementById("progress");
+    const timerEl = document.getElementById("timer");
+    const statusEl = document.getElementById("status");
+    const speechBubble = document.getElementById("speechBubble");
+
+    const askModal = document.getElementById("askModal");
+    const loseModal = document.getElementById("loseModal");
     const btnArea = document.getElementById("btnArea");
     const yesBtn = document.getElementById("yesBtn");
     const noBtn = document.getElementById("noBtn");
+    const retryBtn = document.getElementById("retryBtn");
+
+    const FLOOR_Y = 192;
+    const COURSE_LENGTH = 3600; // ~2–3 minutes of platforming depending on pace
+    const RUN_DURATION_SEC = 150;
 
     const keys = { left: false, right: false };
+    let tick = 0;
+    let timeLeft = RUN_DURATION_SEC;
+    let lastSecondTs = performance.now();
+    let hearts = 3;
+    let invuln = 0;
     let caught = false;
     let dancing = false;
-    let tick = 0;
-
-    const FLOOR_Y = 186;
+    let lost = false;
 
     const player = {
-      x: 24,
+      x: 28,
       y: FLOOR_Y - 64,
       w: 38,
       h: 64,
       vy: 0,
-      speed: 2.35,
+      speed: 2.25,
       stride: 0,
       onGround: true
     };
 
-    // Simple obstacle course blocks (low enough to jump over)
-    const obstacles = [
-      { x: 105, y: FLOOR_Y - 18, w: 24, h: 18, color: "#f6a5c0" },
-      { x: 182, y: FLOOR_Y - 26, w: 28, h: 26, color: "#9ad5e8" },
-      { x: 256, y: FLOOR_Y - 18, w: 24, h: 18, color: "#f4d38c" }
+    // Multi-segment obstacle course with static blocks, moving blocks, and hazard cushions
+    const platforms = [
+      { x: 180, y: FLOOR_Y - 22, w: 46, h: 22, color: "#f6a5c0", baseY: FLOOR_Y - 22, amp: 0, spd: 0, phase: 0 },
+      { x: 340, y: FLOOR_Y - 34, w: 54, h: 16, color: "#9ad5e8", baseY: FLOOR_Y - 34, amp: 14, spd: 0.03, phase: 0 },
+      { x: 560, y: FLOOR_Y - 26, w: 68, h: 26, color: "#f4d38c", baseY: FLOOR_Y - 26, amp: 0, spd: 0, phase: 0 },
+      { x: 820, y: FLOOR_Y - 40, w: 56, h: 16, color: "#d9b8f2", baseY: FLOOR_Y - 40, amp: 18, spd: 0.035, phase: 1.2 },
+      { x: 1080, y: FLOOR_Y - 28, w: 72, h: 28, color: "#f6a5c0", baseY: FLOOR_Y - 28, amp: 0, spd: 0, phase: 0 },
+      { x: 1340, y: FLOOR_Y - 44, w: 52, h: 16, color: "#9ad5e8", baseY: FLOOR_Y - 44, amp: 20, spd: 0.04, phase: 2.1 },
+      { x: 1620, y: FLOOR_Y - 30, w: 76, h: 30, color: "#b5e0b8", baseY: FLOOR_Y - 30, amp: 0, spd: 0, phase: 0 },
+      { x: 1920, y: FLOOR_Y - 42, w: 58, h: 16, color: "#f4d38c", baseY: FLOOR_Y - 42, amp: 22, spd: 0.038, phase: 0.7 },
+      { x: 2240, y: FLOOR_Y - 32, w: 80, h: 32, color: "#d9b8f2", baseY: FLOOR_Y - 32, amp: 0, spd: 0, phase: 0 },
+      { x: 2560, y: FLOOR_Y - 48, w: 56, h: 16, color: "#f6a5c0", baseY: FLOOR_Y - 48, amp: 24, spd: 0.042, phase: 1.9 },
+      { x: 2880, y: FLOOR_Y - 34, w: 78, h: 34, color: "#9ad5e8", baseY: FLOOR_Y - 34, amp: 0, spd: 0, phase: 0 },
+      { x: 3180, y: 122, w: 96, h: 18, color: "#ffd1e3", baseY: 122, amp: 0, spd: 0, phase: 0 }
     ];
 
-    const strawberry = {
-      x: 325,
-      y: FLOOR_Y - 38
-    };
+    const hazards = [
+      { x: 465, w: 28, h: 10 },
+      { x: 715, w: 32, h: 10 },
+      { x: 970, w: 30, h: 10 },
+      { x: 1245, w: 34, h: 10 },
+      { x: 1515, w: 32, h: 10 },
+      { x: 1810, w: 36, h: 10 },
+      { x: 2110, w: 34, h: 10 },
+      { x: 2425, w: 36, h: 10 },
+      { x: 2740, w: 36, h: 10 },
+      { x: 3055, w: 34, h: 10 }
+    ];
+
+    const goalStrawberry = { x: COURSE_LENGTH - 120, y: FLOOR_Y - 42 };
+
+    const fallingStrawberries = Array.from({ length: 28 }, (_, i) => ({
+      x: (i * 37) % canvas.width,
+      y: -Math.random() * canvas.height,
+      vy: 0.9 + (i % 5) * 0.35,
+      drift: ((i % 3) - 1) * 0.3,
+      scale: 0.75 + (i % 4) * 0.14
+    }));
 
     const stripes = [
       "#f7c9d4", "#f9ebb8", "#c8e6f5", "#d9f0d4",
@@ -206,324 +332,401 @@
     ];
 
     let audioCtx = null;
-
-    function playTone(freq, startOffset, duration, volume = 0.08) {
+    function playTone(freq, startOffset, duration, volume = 0.07) {
       if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        audioCtx = new AudioContextClass();
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        audioCtx = new AudioCtor();
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
 
       const now = audioCtx.currentTime + startOffset;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-
       osc.type = "square";
       osc.frequency.setValueAtTime(freq, now);
-
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-
       osc.start(now);
       osc.stop(now + duration + 0.02);
     }
 
     function playJumpBlop() {
-      playTone(440, 0.00, 0.05, 0.045);
-      playTone(660, 0.04, 0.06, 0.045);
+      playTone(440, 0, 0.05, 0.04);
+      playTone(660, 0.04, 0.06, 0.04);
+    }
+
+    function playHurtBuzz() {
+      playTone(220, 0, 0.09, 0.06);
+      playTone(165, 0.08, 0.14, 0.06);
     }
 
     function playCatchChime() {
-      playTone(523.25, 0.00, 0.08);
+      playTone(523.25, 0, 0.08);
       playTone(659.25, 0.07, 0.08);
       playTone(783.99, 0.14, 0.09);
-      playTone(1046.50, 0.22, 0.18);
+      playTone(1046.5, 0.22, 0.2);
     }
 
     function playDodgeBloop() {
-      playTone(392.0, 0.00, 0.04, 0.04);
+      playTone(392, 0, 0.04, 0.04);
     }
 
     function playYesFanfare() {
-      playTone(659.25, 0.00, 0.08);
+      playTone(659.25, 0, 0.08);
       playTone(783.99, 0.08, 0.08);
-      playTone(1046.50, 0.16, 0.10);
-      playTone(1318.51, 0.26, 0.24);
+      playTone(1046.5, 0.16, 0.1);
+      playTone(1318.51, 0.26, 0.26);
     }
 
-    function drawRoomBackdrop() {
+    function getCameraX() {
+      if (dancing) return Math.max(0, goalStrawberry.x - 240);
+      return Math.max(0, Math.min(COURSE_LENGTH - canvas.width, player.x - 120));
+    }
+
+    function drawRoomBackdrop(camX) {
       const stripeW = 24;
-      for (let i = 0; i < Math.ceil(canvas.width / stripeW) + 1; i++) {
-        ctx.fillStyle = stripes[i % stripes.length];
-        ctx.fillRect(i * stripeW, 0, stripeW, 118);
+      const offset = -(camX % stripeW);
+      for (let i = -1; i < Math.ceil(canvas.width / stripeW) + 2; i++) {
+        const sx = offset + i * stripeW;
+        ctx.fillStyle = stripes[Math.abs(Math.floor((camX + sx) / stripeW)) % stripes.length];
+        ctx.fillRect(sx, 0, stripeW, 118);
         ctx.fillStyle = "rgba(255,255,255,0.22)";
-        ctx.fillRect(i * stripeW, 0, 5, 118);
+        ctx.fillRect(sx, 0, 5, 118);
       }
 
+      // Wood floor + subtle depth lighting
       ctx.fillStyle = "#c97a55";
-      ctx.fillRect(0, 118, canvas.width, 92);
+      ctx.fillRect(0, 118, canvas.width, 102);
       ctx.fillStyle = "#a85c3b";
-      for (let y = 126; y < 210; y += 14) {
-        ctx.fillRect(0, y, canvas.width, 2);
-      }
-      for (let row = 0; row < 6; row++) {
+      for (let y = 126; y < 220; y += 14) ctx.fillRect(0, y, canvas.width, 2);
+      for (let row = 0; row < 7; row++) {
         const y = 118 + row * 14;
-        const offset = (row % 2) * 32;
-        for (let x = offset; x < canvas.width; x += 68) {
+        const plankShift = (row % 2) * 32 - (camX % 68);
+        for (let x = plankShift; x < canvas.width + 68; x += 68) {
           ctx.fillRect(x, y, 2, 14);
         }
       }
 
+      // Rug & mirror props along the course
+      const rugX = ((320 - camX * 0.6) % (canvas.width + 240));
       ctx.fillStyle = "#f2a9c8";
       ctx.beginPath();
-      ctx.ellipse(190, 184, 178, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(rugX, 194, 115, 18, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Wooden mirror on the right
-      ctx.fillStyle = "#d98b4e";
-      ctx.fillRect(334, 82, 38, 84);
-      ctx.fillStyle = "#b76b33";
-      ctx.fillRect(339, 87, 28, 74);
-      const grad = ctx.createLinearGradient(339, 87, 367, 161);
-      grad.addColorStop(0, "#cdeeff");
-      grad.addColorStop(0.55, "#fff8df");
-      grad.addColorStop(1, "#e8f6ff");
-      ctx.fillStyle = grad;
-      ctx.fillRect(341, 89, 24, 70);
-    }
-
-    function drawObstacles() {
-      for (const ob of obstacles) {
-        ctx.fillStyle = "rgba(50, 30, 38, 0.2)";
-        ctx.fillRect(ob.x + 2, ob.y + ob.h - 2, ob.w, 4);
-
-        ctx.fillStyle = ob.color;
-        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.fillRect(ob.x, ob.y, ob.w, 4);
-
-        ctx.strokeStyle = "#8a5c6d";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(ob.x + 1, ob.y + 1, ob.w - 2, ob.h - 2);
+      const mirrorScreenX = goalStrawberry.x - camX + 46;
+      if (mirrorScreenX > -60 && mirrorScreenX < canvas.width + 60) {
+        ctx.fillStyle = "#d98b4e";
+        ctx.fillRect(mirrorScreenX, 88, 38, 84);
+        ctx.fillStyle = "#b76b33";
+        ctx.fillRect(mirrorScreenX + 5, 93, 28, 74);
+        const grad = ctx.createLinearGradient(mirrorScreenX + 5, 93, mirrorScreenX + 33, 167);
+        grad.addColorStop(0, "#cdeeff");
+        grad.addColorStop(0.55, "#fff8df");
+        grad.addColorStop(1, "#e8f6ff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(mirrorScreenX + 7, 95, 24, 70);
       }
     }
 
-    function drawCharacter() {
-      const dancePhase = dancing ? Math.sin(tick * 0.22) : 0;
-      const danceHop = dancing ? Math.abs(Math.sin(tick * 0.22)) * -10 : 0;
-      const swing = dancing ? dancePhase * 11 : Math.sin(player.stride) * 6;
-      const bob = dancing ? danceHop : Math.abs(Math.cos(player.stride)) * -2.5;
-
-      const x = Math.round(player.x + (dancing ? Math.cos(tick * 0.11) * 5 : 0));
-      const y = Math.round(player.y + bob);
-
-      // Shadow on floor
-      ctx.fillStyle = "rgba(50, 30, 38, 0.22)";
-      ctx.beginPath();
-      ctx.ellipse(x + 19, FLOOR_Y + 2, 17, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Legs + blue Mary Jane shoes
-      ctx.fillStyle = "#e8be96";
-      ctx.fillRect(x + 9, y + 46 + swing * 0.35, 7, 13);
-      ctx.fillRect(x + 22, y + 46 - swing * 0.35, 7, 13);
-
-      ctx.fillStyle = "#4b859c";
-      ctx.fillRect(x + 8, y + 57 + swing * 0.35, 9, 7);
-      ctx.fillRect(x + 21, y + 57 - swing * 0.35, 9, 7);
-
-      // Teal hibiscus skirt
-      ctx.fillStyle = "#43a39b";
-      ctx.fillRect(x + 7, y + 36, 24, 13);
-      ctx.fillStyle = "#f69a47";
-      ctx.fillRect(x + 11, y + 39, 5, 5);
-      ctx.fillRect(x + 22, y + 41, 5, 5);
-      ctx.fillStyle = "#ffe270";
-      ctx.fillRect(x + 13, y + 41, 2, 2);
-
-      // Yellow tank top with orange trim
-      ctx.fillStyle = "#f2df52";
-      ctx.fillRect(x + 9, y + 24, 20, 13);
-      ctx.fillStyle = "#ec8d34";
-      ctx.fillRect(x + 9, y + 24, 20, 3);
-
-      // Arms (wave up happily while dancing!)
-      const armOffset = dancing ? -8 + dancePhase * 5 : -swing * 0.4;
-      ctx.fillStyle = "#e8be96";
-      ctx.fillRect(x + 3, y + 26 + armOffset, 5, 13);
-      ctx.fillRect(x + 30, y + 26 - armOffset, 5, 13);
-
-      // Brown pigtails
-      const pigtailTilt = dancing ? Math.round(dancePhase * 3) : 0;
-      ctx.fillStyle = "#6e4b34";
-      ctx.fillRect(x - 1 + pigtailTilt, y + 15, 8, 12);
-      ctx.fillRect(x + 31 - pigtailTilt, y + 15, 8, 12);
-
-      // Head + hair cap
-      ctx.fillStyle = "#f1c79d";
-      ctx.fillRect(x + 6, y + 4, 26, 21);
-
-      ctx.fillStyle = "#7c553b";
-      ctx.fillRect(x + 6, y + 1, 26, 9);
-      ctx.fillRect(x + 5, y + 6, 5, 11);
-      ctx.fillRect(x + 28, y + 6, 5, 11);
-
-      // Eyes + shine + blush
-      ctx.fillStyle = "#24191c";
-      ctx.fillRect(x + 11, y + 13, 5, 6);
-      ctx.fillRect(x + 22, y + 13, 5, 6);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(x + 12, y + 14, 2, 2);
-      ctx.fillRect(x + 23, y + 14, 2, 2);
-
-      ctx.fillStyle = "#f39ab2";
-      ctx.fillRect(x + 9, y + 19, 4, 2);
-      ctx.fillRect(x + 25, y + 19, 4, 2);
-
-      // Smile
-      ctx.fillStyle = "#b85c6b";
-      ctx.fillRect(x + 16, y + 20, 6, 2);
-
-      // Speech bubble next to her after saying Yes!
-      if (dancing) {
-        const bx = Math.min(canvas.width - 156, x + 46);
-        const by = Math.max(12, y - 10);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "#ff5d9e";
+    function drawPlatformsAndHazards(camX) {
+      for (const p of platforms) {
+        const sx = p.x - camX;
+        if (sx + p.w < -10 || sx > canvas.width + 10) continue;
+        ctx.fillStyle = "rgba(45, 26, 34, 0.24)";
+        ctx.fillRect(sx + 2, p.y + p.h - 2, p.w, 4);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx, p.y, p.w, p.h);
+        ctx.fillStyle = "rgba(255,255,255,0.38)";
+        ctx.fillRect(sx, p.y, p.w, 4);
+        ctx.strokeStyle = "#7c5262";
         ctx.lineWidth = 2;
-        ctx.fillRect(bx, by, 144, 28);
-        ctx.strokeRect(bx, by, 144, 28);
+        ctx.strokeRect(sx + 1, p.y + 1, p.w - 2, p.h - 2);
+      }
 
-        // Little tail pointing toward Nani
-        ctx.beginPath();
-        ctx.moveTo(bx, by + 16);
-        ctx.lineTo(bx - 8, by + 21);
-        ctx.lineTo(bx, by + 25);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#4a323b";
-        ctx.font = "bold 9px 'Courier New', monospace";
-        ctx.fillText("thnk you for playing", bx + 8, by + 17);
+      for (const h of hazards) {
+        const sx = h.x - camX;
+        if (sx + h.w < -10 || sx > canvas.width + 10) continue;
+        ctx.fillStyle = "#e2557d";
+        for (let x = 0; x < h.w; x += 8) {
+          ctx.beginPath();
+          ctx.moveTo(sx + x, FLOOR_Y);
+          ctx.lineTo(sx + x + 4, FLOOR_Y - h.h);
+          ctx.lineTo(sx + x + 8, FLOOR_Y);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
 
-    function drawStrawberry() {
-      if (caught) return;
-      const floatY = Math.round(strawberry.y + Math.sin(tick * 0.09) * 4);
-      const x = Math.round(strawberry.x);
+    function drawStrawberry(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale(scale, scale);
 
       ctx.fillStyle = "#48b86d";
-      ctx.fillRect(x - 6, floatY - 12, 12, 4);
-      ctx.fillRect(x - 2, floatY - 15, 4, 4);
+      ctx.fillRect(-6, -12, 12, 4);
+      ctx.fillRect(-2, -15, 4, 4);
 
       ctx.fillStyle = "#ff4572";
-      ctx.fillRect(x - 9, floatY - 8, 18, 12);
-      ctx.fillRect(x - 6, floatY + 4, 12, 5);
-      ctx.fillRect(x - 3, floatY + 9, 6, 3);
+      ctx.fillRect(-9, -8, 18, 12);
+      ctx.fillRect(-6, 4, 12, 5);
+      ctx.fillRect(-3, 9, 6, 3);
 
       ctx.fillStyle = "#ffe58f";
-      ctx.fillRect(x - 5, floatY - 4, 2, 2);
-      ctx.fillRect(x + 3, floatY - 4, 2, 2);
-      ctx.fillRect(x - 1, floatY + 1, 2, 2);
+      ctx.fillRect(-5, -4, 2, 2);
+      ctx.fillRect(3, -4, 2, 2);
+      ctx.fillRect(-1, 1, 2, 2);
+      ctx.restore();
+    }
+
+    function drawCharacter(camX) {
+      if (invuln > 0 && Math.floor(invuln / 4) % 2 === 0) return;
+
+      const phase = dancing ? Math.sin(tick * 0.24) : 0;
+      const hop = dancing ? Math.abs(Math.sin(tick * 0.24)) * -14 : 0;
+      const swing = dancing ? phase * 12 : Math.sin(player.stride) * 6;
+      const bob = dancing ? hop : Math.abs(Math.cos(player.stride)) * -2.5;
+
+      const sx = Math.round(player.x - camX + (dancing ? Math.cos(tick * 0.12) * 8 : 0));
+      const sy = Math.round(player.y + bob);
+
+      // Floor shadow
+      ctx.fillStyle = "rgba(45, 26, 34, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(sx + 19, FLOOR_Y + 2, 17, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs & Mary Janes
+      ctx.fillStyle = "#e8be96";
+      ctx.fillRect(sx + 9, sy + 46 + swing * 0.35, 7, 13);
+      ctx.fillRect(sx + 22, sy + 46 - swing * 0.35, 7, 13);
+      ctx.fillStyle = "#4b859c";
+      ctx.fillRect(sx + 8, sy + 57 + swing * 0.35, 9, 7);
+      ctx.fillRect(sx + 21, sy + 57 - swing * 0.35, 9, 7);
+
+      // Skirt
+      ctx.fillStyle = "#43a39b";
+      ctx.fillRect(sx + 7, sy + 36, 24, 13);
+      ctx.fillStyle = "#f69a47";
+      ctx.fillRect(sx + 11, sy + 39, 5, 5);
+      ctx.fillRect(sx + 22, sy + 41, 5, 5);
+
+      // Top
+      ctx.fillStyle = "#f2df52";
+      ctx.fillRect(sx + 9, sy + 24, 20, 13);
+      ctx.fillStyle = "#ec8d34";
+      ctx.fillRect(sx + 9, sy + 24, 20, 3);
+
+      // Arms
+      const armWave = dancing ? -9 + phase * 6 : -swing * 0.4;
+      ctx.fillStyle = "#e8be96";
+      ctx.fillRect(sx + 3, sy + 26 + armWave, 5, 13);
+      ctx.fillRect(sx + 30, sy + 26 - armWave, 5, 13);
+
+      // Pigtails
+      const tilt = dancing ? Math.round(phase * 3) : 0;
+      ctx.fillStyle = "#6e4b34";
+      ctx.fillRect(sx - 1 + tilt, sy + 15, 8, 12);
+      ctx.fillRect(sx + 31 - tilt, sy + 15, 8, 12);
+
+      // Head & hair
+      ctx.fillStyle = "#f1c79d";
+      ctx.fillRect(sx + 6, sy + 4, 26, 21);
+      ctx.fillStyle = "#7c553b";
+      ctx.fillRect(sx + 6, sy + 1, 26, 9);
+      ctx.fillRect(sx + 5, sy + 6, 5, 11);
+      ctx.fillRect(sx + 28, sy + 6, 5, 11);
+
+      // Eyes & blush
+      ctx.fillStyle = "#24191c";
+      ctx.fillRect(sx + 11, sy + 13, 5, 6);
+      ctx.fillRect(sx + 22, sy + 13, 5, 6);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(sx + 12, sy + 14, 2, 2);
+      ctx.fillRect(sx + 23, sy + 14, 2, 2);
+      ctx.fillStyle = "#f39ab2";
+      ctx.fillRect(sx + 9, sy + 19, 4, 2);
+      ctx.fillRect(sx + 25, sy + 19, 4, 2);
+      ctx.fillStyle = "#b85c6b";
+      ctx.fillRect(sx + 16, sy + 20, 6, 2);
+
+      // Position crisp HTML speech bubble above Nani while dancing
+      if (dancing) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = rect.width / canvas.width;
+        const scaleY = rect.height / canvas.height;
+        speechBubble.style.left = `${(sx + 19) * scaleX}px`;
+        speechBubble.style.top = `${Math.max(58, (sy - 14) * scaleY)}px`;
+        speechBubble.classList.add("show");
+      } else {
+        speechBubble.classList.remove("show");
+      }
+    }
+
+    function drawFallingStrawberries() {
+      if (!dancing) return;
+      for (const s of fallingStrawberries) {
+        s.y += s.vy;
+        s.x += s.drift;
+        if (s.y > canvas.height + 24) {
+          s.y = -24;
+          s.x = Math.random() * canvas.width;
+        }
+        if (s.x < -20) s.x = canvas.width + 20;
+        if (s.x > canvas.width + 20) s.x = -20;
+        drawStrawberry(s.x, s.y, s.scale);
+      }
+    }
+
+    function renderHearts() {
+      heartsEl.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, 3 - hearts));
+    }
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(Math.floor(sec % 60)).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function damagePlayer() {
+      if (invuln > 0 || caught || lost) return;
+      hearts -= 1;
+      invuln = 65;
+      playHurtBuzz();
+      renderHearts();
+      player.vy = -5.5;
+      player.x = Math.max(24, player.x - 42);
+
+      if (hearts <= 0) {
+        lost = true;
+        statusEl.textContent = "Game Over";
+        loseModal.classList.add("open");
+      }
+    }
+
+    function resetRun() {
+      hearts = 3;
+      invuln = 0;
+      timeLeft = RUN_DURATION_SEC;
+      lastSecondTs = performance.now();
+      caught = false;
+      dancing = false;
+      lost = false;
+      player.x = 28;
+      player.y = FLOOR_Y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+      speechBubble.classList.remove("show");
+      askModal.classList.remove("open");
+      loseModal.classList.remove("open");
+      statusEl.textContent = "← → / A D Move · Space / W Jump";
+      renderHearts();
     }
 
     function moveNoButton() {
       const area = btnArea.getBoundingClientRect();
       const btn = noBtn.getBoundingClientRect();
       const yes = yesBtn.getBoundingClientRect();
-
       const maxX = Math.max(6, area.width - btn.width - 8);
       const maxY = Math.max(6, area.height - btn.height - 8);
 
       let nextX = 0;
       let nextY = 0;
-      for (let attempt = 0; attempt < 15; attempt++) {
+      for (let i = 0; i < 16; i++) {
         nextX = Math.random() * maxX;
         nextY = Math.random() * maxY;
-        const candLeft = area.left + nextX;
-        const candRight = candLeft + btn.width;
-        const candTop = area.top + nextY;
-        const candBottom = candTop + btn.height;
-
         const overlapsYes =
-          candRight > yes.left - 10 &&
-          candLeft < yes.right + 10 &&
-          candBottom > yes.top - 10 &&
-          candTop < yes.bottom + 10;
-
+          area.left + nextX + btn.width > yes.left - 10 &&
+          area.left + nextX < yes.right + 10 &&
+          area.top + nextY + btn.height > yes.top - 10 &&
+          area.top + nextY < yes.bottom + 10;
         if (!overlapsYes) break;
       }
-
       noBtn.style.left = `${nextX}px`;
       noBtn.style.top = `${nextY}px`;
     }
 
-    function openModal() {
+    function openAskModal() {
       caught = true;
       statusEl.textContent = "Strawberry caught! 🍓";
       playCatchChime();
-      modal.classList.add("open");
+      askModal.classList.add("open");
       moveNoButton();
     }
 
     function tryJump() {
-      if (caught || dancing) return;
+      if (caught || dancing || lost) return;
       if (player.onGround) {
-        player.vy = -7.6;
+        player.vy = -7.9;
         player.onGround = false;
         playJumpBlop();
       }
     }
 
-    function update() {
+    function update(now) {
       tick += 1;
-      if (caught) return;
+      if (invuln > 0) invuln -= 1;
+
+      for (const p of platforms) {
+        if (p.amp > 0) {
+          p.y = p.baseY + Math.sin(tick * p.spd + p.phase) * p.amp;
+        }
+      }
+
+      if (caught || lost) return;
+
+      if (dancing) {
+        player.x = goalStrawberry.x - 10;
+        player.y = FLOOR_Y - player.h;
+        return;
+      }
+
+      if (now - lastSecondTs >= 1000) {
+        lastSecondTs = now;
+        timeLeft = Math.max(0, timeLeft - 1);
+        timerEl.textContent = formatTimer(timeLeft);
+        if (timeLeft <= 0) {
+          lost = true;
+          statusEl.textContent = "Time's up!";
+          loseModal.classList.add("open");
+          return;
+        }
+      }
 
       let dx = 0;
       if (keys.left) dx -= 1;
       if (keys.right) dx += 1;
 
       const prevBottom = player.y + player.h;
-      const nextX = Math.max(6, Math.min(canvas.width - player.w - 6, player.x + dx * player.speed));
+      const nextX = Math.max(12, Math.min(COURSE_LENGTH - 50, player.x + dx * player.speed));
 
-      // Horizontal obstacle check so she doesn't walk straight through tall blocks
       let blockedX = false;
-      for (const ob of obstacles) {
-        const overlapsY = player.y + player.h - 4 > ob.y && player.y + 12 < ob.y + ob.h;
-        const overlapsX = nextX + player.w - 6 > ob.x && nextX + 6 < ob.x + ob.w;
-        if (overlapsX && overlapsY && prevBottom <= ob.y + 6 === false) {
+      for (const p of platforms) {
+        const overlapsY = player.y + player.h - 4 > p.y && player.y + 16 < p.y + p.h;
+        const overlapsX = nextX + player.w - 6 > p.x && nextX + 6 < p.x + p.w;
+        if (overlapsX && overlapsY && prevBottom > p.y + 8) {
           blockedX = true;
           break;
         }
       }
       if (!blockedX) player.x = nextX;
 
-      if (dx !== 0 && player.onGround) {
-        player.stride += 0.28;
-      } else {
-        player.stride *= 0.8;
-      }
+      if (dx !== 0 && player.onGround) player.stride += 0.28;
+      else player.stride *= 0.8;
 
-      // Gravity & landing on floor or obstacle tops
-      player.vy += 0.42;
+      player.vy += 0.43;
       player.y += player.vy;
       player.onGround = false;
 
-      for (const ob of obstacles) {
-        const overlapsX = player.x + player.w - 6 > ob.x && player.x + 6 < ob.x + ob.w;
-        if (overlapsX && player.vy >= 0 && prevBottom <= ob.y + 8 && player.y + player.h >= ob.y) {
-          player.y = ob.y - player.h;
+      for (const p of platforms) {
+        const overlapsX = player.x + player.w - 6 > p.x && player.x + 6 < p.x + p.w;
+        if (overlapsX && player.vy >= 0 && prevBottom <= p.y + 9 && player.y + player.h >= p.y) {
+          player.y = p.y - player.h;
           player.vy = 0;
           player.onGround = true;
         }
@@ -535,19 +738,33 @@
         player.onGround = true;
       }
 
-      const px = player.x + player.w / 2;
-      const py = player.y + player.h / 2;
-      if (Math.hypot(px - strawberry.x, py - strawberry.y) < 30) {
-        openModal();
+      // Hazard spike collisions
+      for (const h of hazards) {
+        const hitX = player.x + player.w - 10 > h.x && player.x + 10 < h.x + h.w;
+        const hitY = player.y + player.h > FLOOR_Y - h.h + 2;
+        if (hitX && hitY) {
+          damagePlayer();
+          break;
+        }
       }
+
+      const pct = Math.min(100, Math.round((player.x / goalStrawberry.x) * 100));
+      progressEl.textContent = `${pct}%`;
+
+      const dist = Math.hypot(player.x + player.w / 2 - goalStrawberry.x, player.y + player.h / 2 - goalStrawberry.y);
+      if (dist < 36) openAskModal();
     }
 
-    function loop() {
-      update();
-      drawRoomBackdrop();
-      drawObstacles();
-      drawStrawberry();
-      drawCharacter();
+    function loop(now) {
+      update(now);
+      const camX = getCameraX();
+      drawRoomBackdrop(camX);
+      drawPlatformsAndHazards(camX);
+      if (!caught) {
+        drawStrawberry(goalStrawberry.x - camX, goalStrawberry.y + Math.sin(tick * 0.09) * 4, 1.15);
+      }
+      drawCharacter(camX);
+      drawFallingStrawberries();
       requestAnimationFrame(loop);
     }
 
@@ -569,10 +786,10 @@
     canvas.addEventListener("pointerdown", (e) => {
       dragging = true;
       steerToPointer(e);
-      if (player.onGround && !caught) tryJump();
+      if (player.onGround && !caught && !lost) tryJump();
     });
     window.addEventListener("pointermove", (e) => {
-      if (!dragging || caught) return;
+      if (!dragging || caught || lost) return;
       steerToPointer(e);
     });
     window.addEventListener("pointerup", () => {
@@ -583,10 +800,10 @@
 
     function steerToPointer(e) {
       const rect = canvas.getBoundingClientRect();
-      const targetX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-      const center = player.x + player.w / 2;
-      keys.left = targetX < center - 8;
-      keys.right = targetX > center + 8;
+      const targetScreenX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const playerScreenX = player.x - getCameraX() + player.w / 2;
+      keys.left = targetScreenX < playerScreenX - 10;
+      keys.right = targetScreenX > playerScreenX + 10;
     }
 
     ["pointerenter", "pointerdown", "focus"].forEach((evt) => {
@@ -599,12 +816,16 @@
 
     yesBtn.addEventListener("click", () => {
       playYesFanfare();
-      modal.classList.remove("open");
+      askModal.classList.remove("open");
       dancing = true;
       statusEl.textContent = "Besties! 💖";
     });
 
-    loop();
+    retryBtn.addEventListener("click", resetRun);
+
+    renderHearts();
+    timerEl.textContent = formatTimer(timeLeft);
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
